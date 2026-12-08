@@ -5,7 +5,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-
 LAB_DIR = Path(__file__).resolve().parent
 EVENT_DATE = "2004-09-28"
 BEFORE_DATE = "2004-09-27"
@@ -18,21 +17,29 @@ def read_positions(input_path):
     positions = positions.sort_values("date")
 
     # A. Add east_mm and north_mm by converting the two position columns.
+    positions["east_mm"] = positions["east_m"] * 1000.0
+    positions["north_mm"] = positions["north_m"] * 1000.0
 
+    print(positions.head().to_string(index=False))
     return positions
 
 
-def plot_time_series(positions, station_id, event_date, output_path, reference_date=None):
+def plot_time_series(
+    positions, station_id, event_date, output_path, reference_date=None
+):
     """Save an east figure and a north figure as separate files."""
     event_day = pd.Timestamp(event_date)
     title = f"{station_id} daily GNSS positions"
     if reference_date is not None:
-        title += f"\nRelative to {reference_date} in the North America plate fixed frame"
+        title += (
+            f"\nRelative to {reference_date} in the North America plate fixed frame"
+        )
 
     # East figure
     plt.figure(figsize=(9, 4.5), layout="constrained")
     # B1. Use plt.plot to plot east position in mm against date.
     plt.axvline(event_day, color="0.35", linestyle="--")
+    plt.plot(positions["date"], positions["east_mm"], marker="o", linestyle="none")
     plt.xlabel("Date")
     plt.ylabel("East position (mm)")
     plt.title(title)
@@ -43,6 +50,7 @@ def plot_time_series(positions, station_id, event_date, output_path, reference_d
     plt.figure(figsize=(9, 4.5), layout="constrained")
     # B2. Use plt.plot to plot north position in mm against date.
     plt.axvline(event_day, color="0.35", linestyle="--")
+    plt.plot(positions["date"], positions["north_mm"], marker="o", linestyle="none")
     plt.xlabel("Date")
     plt.ylabel("North position (mm)")
     plt.title(title)
@@ -53,9 +61,22 @@ def plot_time_series(positions, station_id, event_date, output_path, reference_d
 def estimate_offset(positions, before_date, after_date):
     """Return the signed offset components in mm, or None without a comparison."""
     # C1. Use the date column to select the before and after rows.
+    before_rows = positions.loc[positions["date"] == pd.Timestamp(before_date)]
+    after_rows = positions.loc[positions["date"] == pd.Timestamp(after_date)]
+
     # C2. Check that each selection contains exactly one row.
+    if len(before_rows) != 1 or len(after_rows) != 1:
+        return None
+
+    before_row = before_rows.iloc[0]
+    after_row = after_rows.iloc[0]
+
     # C3. Return a dictionary with delta_east_mm and delta_north_mm.
-    return None
+    return {
+        "delta_east_mm": float(after_row["east_mm"] - before_row["east_mm"]),
+        "delta_north_mm": float(after_row["north_mm"] - before_row["north_mm"]),
+    }
+    # return None
 
 
 def main():
@@ -70,7 +91,9 @@ def main():
 
     plot_path = results_dir / f"{station_id}_timeseries.png"
     plot_time_series(positions, station_id, EVENT_DATE, plot_path)
-    print(f"Saved {plot_path.stem}_east.png and {plot_path.stem}_north.png in results/.")
+    print(
+        f"Saved {plot_path.stem}_east.png and {plot_path.stem}_north.png in results/."
+    )
 
     offset = estimate_offset(positions, BEFORE_DATE, AFTER_DATE)
     print(f"Comparison dates: {BEFORE_DATE} and {AFTER_DATE}")
