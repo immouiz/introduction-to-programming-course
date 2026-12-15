@@ -9,9 +9,14 @@ BASE_DIR = Path(__file__).resolve().parent
 INPUT_PATH = BASE_DIR / "data" / "home_scenes.csv"
 OUTPUT_PATH = BASE_DIR / "results" / "home_selection.csv"
 
+
 def assess_scene(scene, max_cloud):
     """Return INVALID, CLOUDY, or ELIGIBLE in priority order."""
-    if scene["cloud_percent"] < 0 or scene["cloud_percent"] > 100 or scene["size_mb"] <= 0:
+    if (
+        scene["cloud_percent"] < 0
+        or scene["cloud_percent"] > 100
+        or scene["size_mb"] <= 0
+    ):
         return "INVALID"
     elif scene["cloud_percent"] > max_cloud:
         return "CLOUDY"
@@ -26,7 +31,9 @@ def choose_scenes(records, max_cloud, max_size_mb):
     for scene in records:
         status = assess_scene(scene, max_cloud)
         if status == "ELIGIBLE" and scene["size_mb"] <= max_size_mb:
-            selected.append({"scene_id": scene["scene_id"], "size_mb": scene["size_mb"]})
+            selected.append(
+                {"scene_id": scene["scene_id"], "size_mb": scene["size_mb"]}
+            )
     return selected
 
 

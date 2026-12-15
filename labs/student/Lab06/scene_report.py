@@ -4,7 +4,7 @@ File input, CSV output, and a correct classifier are supplied. Initially the
 report is empty and all counts are zero because the coding tasks are unfinished.
 """
 
-from pathlib import Path
+from pathlib import Path  # noqa: I001
 import pandas as pd
 
 MAX_CLOUD = 20
@@ -12,9 +12,14 @@ BASE_DIR = Path(__file__).resolve().parent
 INPUT_PATH = BASE_DIR / "data" / "scenes.csv"
 OUTPUT_PATH = BASE_DIR / "results" / "scene_review.csv"
 
+
 def assess_scene(scene, max_cloud):
     """Return INVALID, CLOUDY, or ELIGIBLE in priority order."""
-    if scene["cloud_percent"] < 0 or scene["cloud_percent"] > 100 or scene["size_mb"] <= 0:
+    if (
+        scene["cloud_percent"] < 0
+        or scene["cloud_percent"] > 100
+        or scene["size_mb"] <= 0
+    ):
         return "INVALID"
     elif scene["cloud_percent"] > max_cloud:
         return "CLOUDY"
