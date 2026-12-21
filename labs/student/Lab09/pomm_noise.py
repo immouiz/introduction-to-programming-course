@@ -67,13 +67,87 @@ print("East checks passed.")
 # ---------------------------------------------------------------- Homework
 
 # H1. Write detrend(t, x) and test it on hand-worked examples.
+def detrend(t, x):
+    slope, intercept = np.polyfit(t, x, 1)
+    residual = x - (slope * t + intercept)
+    return slope, intercept, residual
 
+
+# Test 1: points exactly on x = 2t + 1.
+t_test = np.array([0.0, 1.0, 2.0])
+x_test = np.array([1.0, 3.0, 5.0])
+s, i, r = detrend(t_test, x_test)
+assert abs(s - 2) < 1e-9
+assert abs(i - 1) < 1e-9
+assert np.all(np.abs(r) < 1e-9)
+
+# Test 2: middle point moved up. Residuals are -1/3, 2/3, -1/3.
+x_test = np.array([1.0, 4.0, 5.0])
+s, i, r = detrend(t_test, x_test)
+assert abs(s - 2) < 1e-9
+assert abs(i - 4 / 3) < 1e-9
+assert abs(np.std(r) - 0.4714) < 0.0001
+
+# Test 3: same answer as steps 5 and 6.
+s, i, r = detrend(t, east)
+assert abs(np.std(r) - np.std(residual)) < 1e-9
+print("detrend tests passed.")
 
 # H2. Detrend the North component with your function. Save results/north_residual.png.
+north = north_mm[before]
+north_slope, north_intercept, north_residual = detrend(t, north)
+print(north_slope, np.std(north), np.std(north_residual))
 
+plt.plot(t, north_residual, ".", markersize=2)
+plt.axhline(0, color="black")
+plt.xlabel("Year")
+plt.ylabel("North residual (mm)")
+plt.title("POMM north after removing the straight line")
+plt.savefig("results/north_residual.png")
+plt.close()
+
+assert abs(north_slope - 28.993) < 0.01
+assert abs(np.std(north_residual) - 3.988) < 0.01
+print("North checks passed.")
 
 # H3. Divide the Lab 07 offsets by your standard deviations.
-
+east_ratio = 37.706 / np.std(residual)
+north_ratio = 10.535 / np.std(north_residual)
+print(east_ratio, north_ratio)
 
 # H4. Read data/CRBT.NA.tenv3 and keep the days from 2005.0 onward. Detrend east and north
 #     with your function. Plot both residuals. Save results/crbt_residual.png.
+crbt = np.loadtxt("data/CRBT.NA.tenv3", skiprows=1, usecols=(2, 8, 10))
+print(crbt.shape)
+print(crbt[:1])
+year_c = crbt[:, 0]
+east_c_mm = crbt[:, 1] * 1000
+north_c_mm = crbt[:, 2] * 1000
+
+after = year_c >= 2005.0
+print(after.sum())
+tc = year_c[after]
+east_c = east_c_mm[after]
+north_c = north_c_mm[after]
+print(tc[0], tc[-1])
+
+east_c_slope, east_c_intercept, east_c_residual = detrend(tc, east_c)
+north_c_slope, north_c_intercept, north_c_residual = detrend(tc, north_c)
+print("East: ", east_c_slope, np.std(east_c), np.std(east_c_residual))
+print("North:", north_c_slope, np.std(north_c), np.std(north_c_residual))
+
+plt.plot(tc, east_c_residual, ".", markersize=2, label="east")
+plt.plot(tc, north_c_residual, ".", markersize=2, label="north")
+plt.axhline(0, color="black")
+plt.xlabel("Year")
+plt.ylabel("Residual (mm)")
+plt.title("CRBT after removing the straight lines (2005 onward)")
+plt.legend()
+plt.savefig("results/crbt_residual.png")
+plt.close()
+
+assert abs(east_c_slope - (-26.878)) < 0.01
+assert abs(north_c_slope - 34.763) < 0.01
+assert abs(np.std(east_c_residual) - 2.486) < 0.01
+assert abs(np.std(north_c_residual) - 2.842) < 0.01
+print("CRBT checks passed.")
